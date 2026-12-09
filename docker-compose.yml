@@ -1,0 +1,91 @@
+# Sumox Studios production stack (Dokploy "Docker Compose" service, or plain Docker Compose).
+# PostgreSQL and Redis are only reachable on the internal network: never publish their ports.
+# Public traffic reaches `frontend` (port 3000, sumox.net) and `backend` (port 8080,
+# api.sumox.net) through the reverse proxy (Traefik in Dokploy).
+
+name: sumox
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://sumox.net}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.sumox.net}
+        NEXT_PUBLIC_GITHUB_ORG: ${GITHUB_ORG:-Sumox-Studios}
+    restart: unless-stopped
+    environment:
+      # Server components reach the API over the internal network.
+      API_INTERNAL_URL: http://backend:8080
+    expose:
+      - "3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [internal]
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 8080
+      API_BASE_URL: ${API_BASE_URL:-https://api.sumox.net}
+      SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://sumox.net}
+      GITHUB_ORG: ${GITHUB_ORG:-Sumox-Studios}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      DATABASE_URL: postgres://${POSTGRES_USER:-sumox}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-sumox}
+      REDIS_URL: redis://redis:6379
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://sumox.net}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-60}
+      CONTACT_RATE_LIMIT_PER_HOUR: ${CONTACT_RATE_LIMIT_PER_HOUR:-5}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-300}
+      CACHE_STALE_TTL_SECONDS: ${CACHE_STALE_TTL_SECONDS:-86400}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      IP_HASH_SALT: ${IP_HASH_SALT:?IP_HASH_SALT is required}
+      LOG_FORMAT: json
+      RUST_LOG: ${RUST_LOG:-sumox_api=info,tower_http=info,warn}
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [internal]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sumox}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-sumox}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+
+volumes:
+  postgres-data:
+
+networks:
+  internal:

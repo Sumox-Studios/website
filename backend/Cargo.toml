@@ -1,0 +1,51 @@
+[package]
+name = "sumox-api"
+version = "1.0.0"
+edition = "2021"
+description = "Sumox Studios public API"
+license = "MIT"
+repository = "https://github.com/Sumox-Studios/website"
+publish = false
+
+[[bin]]
+name = "sumox-api"
+path = "src/main.rs"
+
+[lib]
+name = "sumox_api"
+path = "src/lib.rs"
+
+[dependencies]
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "time", "sync"] }
+tower = { version = "0.5", features = ["util", "timeout"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "timeout", "limit", "compression-gzip", "compression-br", "set-header", "request-id", "propagate-header", "catch-panic", "normalize-path"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "migrate", "macros"] }
+redis = { version = "0.32", default-features = false, features = ["tokio-comp", "connection-manager", "aio"] }
+moka = { version = "0.12", features = ["future"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["serde", "clock", "std"] }
+thiserror = "2"
+base64 = "0.22"
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+regex = "1"
+dotenvy = "0.15"
+http = "1"
+futures = "0.3"
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+opt-level = 3
