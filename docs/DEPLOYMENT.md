@@ -1,5 +1,7 @@
 # Deploying Sumox Studios with Dokploy
 
+For a local installation, see [INSTALLATION.md](INSTALLATION.md).
+
 The stack consists of four services defined in `docker-compose.yml`:
 
 | Service | Image | Port | Public domain |

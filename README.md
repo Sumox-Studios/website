@@ -18,9 +18,12 @@ All project and statistics data on the website is loaded live from GitHub throug
 │   ├── migrations/      SQLx migrations (applied automatically at startup)
 │   ├── openapi/         OpenAPI 3.1 specification (+ generator script)
 │   └── tests/           HTTP integration tests against a mock GitHub server
-├── docker-compose.yml   Production stack: frontend, backend, PostgreSQL, Redis
-├── .env.example         All environment variables
-└── docs/DEPLOYMENT.md   Dokploy deployment guide
+├── docker-compose.yml        Production stack: frontend, backend, PostgreSQL, Redis
+├── docker-compose.local.yml  Local overrides (ports 3000/8080, localhost URLs)
+├── .env.example              All environment variables
+└── docs/
+    ├── INSTALLATION.md       Installation and local setup
+    └── DEPLOYMENT.md         Dokploy deployment guide
 ```
 
 ## Website
@@ -84,6 +87,20 @@ PostgreSQL, migrations in `backend/migrations/`:
 - `api_keys`: optional API keys (hashed) with per-key rate limits
 
 GitHub data is not stored in PostgreSQL; it is cached in Redis/memory.
+
+## Installation
+
+Step-by-step setup with Docker Compose or for local development, verification checks and troubleshooting: see [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+Quick start with Docker:
+
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+```
 
 ## Local development
 

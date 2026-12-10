@@ -1,0 +1,25 @@
+# Local overrides: run the full stack on your machine.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+#
+# Website: http://localhost:3000   API: http://localhost:8080
+# PostgreSQL and Redis stay internal, as in production.
+
+services:
+  frontend:
+    build:
+      args:
+        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        NEXT_PUBLIC_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+
+  backend:
+    environment:
+      API_BASE_URL: http://localhost:8080
+      SITE_URL: http://localhost:3000
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+      TRUST_PROXY: "false"
+      LOG_FORMAT: pretty
+    ports:
+      - "8080:8080"
