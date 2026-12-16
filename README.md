@@ -1,8 +1,8 @@
 # Sumox Studios
 
-Website and public API of [Sumox Studios](https://sumox.net), an independent development studio building software, tools, and digital experiences.
+Website and public API of [Sumox Studios](https://www.sumox.net), an independent development studio building software, tools, and digital experiences.
 
-- **Website:** https://sumox.net (Next.js, `frontend/`)
+- **Website:** https://www.sumox.net (Next.js, `frontend/`; `sumox.net` redirects there)
 - **Public API:** https://api.sumox.net (Rust + Axum, `backend/`)
 - **GitHub:** https://github.com/Sumox-Studios
 

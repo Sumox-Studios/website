@@ -2,8 +2,8 @@
 #
 # PostgreSQL is external: point DATABASE_URL at your database (for example a
 # Dokploy-managed PostgreSQL service). Redis stays internal: never publish its port.
-# Public traffic reaches `frontend` (port 3000, sumox.net) and `backend` (port 8080,
-# api.sumox.net) through the reverse proxy (Traefik in Dokploy).
+# Public traffic reaches `frontend` (port 3000, www.sumox.net; sumox.net redirects
+# there) and `backend` (port 8080, api.sumox.net) through the reverse proxy (Traefik).
 #
 # For local use, add docker-compose.local.yml, which also starts a PostgreSQL container.
 
@@ -14,7 +14,7 @@ services:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://sumox.net}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://www.sumox.net}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.sumox.net}
         NEXT_PUBLIC_GITHUB_ORG: ${GITHUB_ORG:-Sumox-Studios}
     restart: unless-stopped
@@ -36,7 +36,7 @@ services:
       API_HOST: 0.0.0.0
       API_PORT: 8080
       API_BASE_URL: ${API_BASE_URL:-https://api.sumox.net}
-      SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://sumox.net}
+      SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://www.sumox.net}
       GITHUB_ORG: ${GITHUB_ORG:-Sumox-Studios}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
@@ -44,7 +44,7 @@ services:
       # (append ?sslmode=require for managed databases that need TLS).
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required (external PostgreSQL)}
       REDIS_URL: redis://redis:6379
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://sumox.net}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://www.sumox.net,https://sumox.net}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-60}
       CONTACT_RATE_LIMIT_PER_HOUR: ${CONTACT_RATE_LIMIT_PER_HOUR:-5}
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-300}

@@ -6,7 +6,7 @@ Production consists of:
 
 | Part | Source | Port | Public domain |
 | --- | --- | --- | --- |
-| Website | `frontend/Dockerfile` (Next.js standalone, non-root) | 3000 | `sumox.net` |
+| Website | `frontend/Dockerfile` (Next.js standalone, non-root) | 3000 | `www.sumox.net` (and `sumox.net`, which redirects to it) |
 | API | `backend/Dockerfile` (Rust, distroless, non-root) | 8080 | `api.sumox.net` |
 | PostgreSQL | **external** database, connected via `DATABASE_URL` | 5432 | none |
 | Redis | optional, internal only | 6379 | none |
@@ -24,7 +24,16 @@ Either way, first create the DNS records and the database.
 
 ### DNS
 
-Create `A` (and `AAAA`) records for `sumox.net` and `api.sumox.net` pointing at the Dokploy server.
+Create `A` (and `AAAA`) records for `sumox.net`, `www.sumox.net` and `api.sumox.net`, all pointing at the Dokploy server. (`www` can also be a `CNAME` to `sumox.net`.)
+
+### `sumox.net` → `www.sumox.net`
+
+The main address is `https://www.sumox.net`. The website itself permanently redirects (HTTP 308) every request for the bare domain `sumox.net` to `www.sumox.net`, keeping the path, so `sumox.net/projects` lands on `www.sumox.net/projects`. For this to work:
+
+- `NEXT_PUBLIC_SITE_URL` must be `https://www.sumox.net` (a build argument: rebuild after changing it).
+- **Both** `sumox.net` and `www.sumox.net` must be added as domains of the website, so both reach it and both get an HTTPS certificate.
+
+To use the bare domain as the main address instead, set `NEXT_PUBLIC_SITE_URL=https://sumox.net`; the redirect then switches off automatically.
 
 ### The external database
 
@@ -71,10 +80,10 @@ If your Dokploy version resolves paths relative to the Build Path instead, use *
 ```
 DATABASE_URL=<Internal Connection URL of your PostgreSQL>
 API_BASE_URL=https://api.sumox.net
-SITE_URL=https://sumox.net
+SITE_URL=https://www.sumox.net
 GITHUB_ORG=Sumox-Studios
 GITHUB_TOKEN=<fine-grained token, public repositories read-only>
-CORS_ALLOWED_ORIGINS=https://sumox.net,https://www.sumox.net
+CORS_ALLOWED_ORIGINS=https://www.sumox.net,https://sumox.net
 IP_HASH_SALT=<openssl rand -hex 32>
 TRUST_PROXY=true
 RATE_LIMIT_PER_MINUTE=60
@@ -115,14 +124,14 @@ API_INTERNAL_URL=http://<API app name>:8080
 **Build-time arguments** (in the Environment tab; they are baked into the browser bundle, so rebuild after changing them):
 
 ```
-NEXT_PUBLIC_SITE_URL=https://sumox.net
+NEXT_PUBLIC_SITE_URL=https://www.sumox.net
 NEXT_PUBLIC_API_URL=https://api.sumox.net
 NEXT_PUBLIC_GITHUB_ORG=Sumox-Studios
 ```
 
 If `API_INTERNAL_URL` is not set, the website falls back to calling the public API at `NEXT_PUBLIC_API_URL`. That works too, just with an extra hop through the proxy.
 
-**Domains** tab: host `sumox.net` (and `www.sumox.net` if you use it), container port `3000`, HTTPS on.
+**Domains** tab: add two domains, both container port `3000` with HTTPS on: `www.sumox.net` and `sumox.net`. The website redirects `sumox.net` to `www.sumox.net` itself.
 
 Deploy the API first, then the website.
 
@@ -136,13 +145,13 @@ Deploy the API first, then the website.
 
 ```
 DATABASE_URL=<connection URL of your external PostgreSQL>
-NEXT_PUBLIC_SITE_URL=https://sumox.net
+NEXT_PUBLIC_SITE_URL=https://www.sumox.net
 NEXT_PUBLIC_API_URL=https://api.sumox.net
 API_BASE_URL=https://api.sumox.net
 GITHUB_ORG=Sumox-Studios
 GITHUB_TOKEN=<fine-grained token, public repositories read-only>
 IP_HASH_SALT=<openssl rand -hex 32>
-CORS_ALLOWED_ORIGINS=https://sumox.net,https://www.sumox.net
+CORS_ALLOWED_ORIGINS=https://www.sumox.net,https://sumox.net
 RATE_LIMIT_PER_MINUTE=60
 TRUST_PROXY=true
 ADMIN_TOKEN=<optional, openssl rand -hex 32>
@@ -155,7 +164,8 @@ The deployment stops with `DATABASE_URL is required` if it is missing. `NEXT_PUB
 
 | Host | Service | Container port | HTTPS |
 | --- | --- | --- | --- |
-| `sumox.net` | `frontend` | 3000 | Let's Encrypt |
+| `www.sumox.net` | `frontend` | 3000 | Let's Encrypt |
+| `sumox.net` (redirects to www) | `frontend` | 3000 | Let's Encrypt |
 | `api.sumox.net` | `backend` | 8080 | Let's Encrypt |
 
 5. **Deploy**. Redis starts first, then the API (which applies migrations to your database), then the website.
@@ -174,7 +184,7 @@ curl https://api.sumox.net/v1/health
 curl https://api.sumox.net/v1/org
 ```
 
-Then open https://sumox.net, browse `/projects`, and send a test message from `/contact`.
+Then open https://sumox.net: it should land on https://www.sumox.net. Browse `/projects`, and send a test message from `/contact`.
 
 ## Optional: GitHub webhook for instant updates
 
@@ -199,7 +209,8 @@ curl -X POST https://api.sumox.net/v1/admin/cache/invalidate -H "Authorization: 
 | `failed to compute cache key … not found` (e.g. `Cargo.lock`, `package.json`) | Wrong build context. The context must be `backend/` or `frontend/`, not the repository root. |
 | `/v1/health` shows `database: down` or `not_configured` | `DATABASE_URL` is missing, wrong, or the database is unreachable. Check the API logs for `database connection failed`, the host name, and `?sslmode=require` for TLS-only databases. |
 | Website shows "Live GitHub data is temporarily unavailable" | The website cannot reach the API. Check `API_INTERNAL_URL` (API app name and port 8080), or remove it to use the public URL. |
-| Contact form fails in the browser | `CORS_ALLOWED_ORIGINS` must contain the exact website origin, e.g. `https://sumox.net`. |
+| Contact form fails in the browser | `CORS_ALLOWED_ORIGINS` must contain the exact website origin, e.g. `https://www.sumox.net`. |
+| `sumox.net` does not redirect to `www` | Add `sumox.net` as a domain of the website (port 3000) and make sure `NEXT_PUBLIC_SITE_URL` is `https://www.sumox.net`, then rebuild. |
 | Browser still calls an old API URL | `NEXT_PUBLIC_*` are build arguments: change them and rebuild the website. |
 
 ## Operations

@@ -94,7 +94,7 @@ impl Config {
                 .to_string(),
             site_url: var("SITE_URL")
                 .or_else(|| var("NEXT_PUBLIC_SITE_URL"))
-                .unwrap_or_else(|| "https://sumox.net".into())
+                .unwrap_or_else(|| "https://www.sumox.net".into())
                 .trim_end_matches('/')
                 .to_string(),
             github_org,

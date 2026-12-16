@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile
 # ---- Build ---------------------------------------------------------------
 FROM base AS builder
 # Public variables are inlined into the browser bundle at build time.
-ARG NEXT_PUBLIC_SITE_URL=https://sumox.net
+ARG NEXT_PUBLIC_SITE_URL=https://www.sumox.net
 ARG NEXT_PUBLIC_API_URL=https://api.sumox.net
 ARG NEXT_PUBLIC_GITHUB_ORG=Sumox-Studios
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \

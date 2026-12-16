@@ -3,7 +3,7 @@ export const siteConfig = {
   title: "Sumox Studios",
   description:
     "Sumox Studios is an independent development studio building software, tools, and digital experiences.",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://sumox.net").replace(/\/$/, ""),
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.sumox.net").replace(/\/$/, ""),
   apiUrl: (process.env.NEXT_PUBLIC_API_URL ?? "https://api.sumox.net").replace(/\/$/, ""),
   githubOrg: process.env.NEXT_PUBLIC_GITHUB_ORG ?? "Sumox-Studios",
   get githubUrl() {
