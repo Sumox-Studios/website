@@ -13,7 +13,7 @@ To deploy to production, see [DEPLOYMENT.md](DEPLOYMENT.md).
 | --- | --- | --- |
 | Website | Next.js (`frontend/`) | http://localhost:3000 |
 | Public API | Rust + Axum (`backend/`) | http://localhost:8080 |
-| Database | PostgreSQL | internal |
+| Database | PostgreSQL (external in production; a local container for development) | internal |
 | Cache and rate limits | Redis (optional) | internal |
 
 The website gets all its data from the API, and the API gets project data from GitHub. Nothing is hardcoded.
@@ -55,10 +55,11 @@ cp .env.example .env
 Open `.env` and set at least these:
 
 ```bash
-POSTGRES_PASSWORD=pick-any-password
 IP_HASH_SALT=any-long-random-string
 GITHUB_TOKEN=github_pat_your_token_here
 ```
+
+Leave `DATABASE_URL` as it is: for local use, `docker-compose.local.yml` starts a PostgreSQL container and connects the API to it. In production the database is external (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 To generate random values:
 
@@ -72,7 +73,7 @@ openssl rand -hex 32
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 ```
 
-The first build takes several minutes (the Rust compile is the slowest part). Later starts are fast. `docker-compose.local.yml` publishes ports 3000 and 8080 and points the URLs at `localhost`; PostgreSQL and Redis stay internal.
+The first build takes several minutes (the Rust compile is the slowest part). Later starts are fast. `docker-compose.local.yml` publishes ports 3000 and 8080, points the URLs at `localhost`, and adds a local PostgreSQL container; PostgreSQL and Redis stay internal.
 
 The services start in order: PostgreSQL and Redis, then the API (which creates the database tables), then the website.
 
@@ -91,7 +92,7 @@ Stop the stack (your data is kept):
 docker compose -f docker-compose.yml -f docker-compose.local.yml down
 ```
 
-Stop and delete the database too:
+Stop and delete the local database too:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.local.yml down -v
@@ -257,7 +258,7 @@ Every variable, with a description, is listed in [`.env.example`](../.env.exampl
 | `NEXT_PUBLIC_SITE_URL` | frontend | Public website URL, used for SEO links. |
 | `API_INTERNAL_URL` | frontend | API URL the Next.js server calls. |
 | `GITHUB_TOKEN` | backend | Raises the GitHub quota to 5,000 requests per hour. |
-| `DATABASE_URL` | backend | PostgreSQL connection. Optional in development. |
+| `DATABASE_URL` | backend | PostgreSQL connection. Required in production (external database); optional in development. |
 | `REDIS_URL` | backend | Redis connection. Optional; falls back to memory. |
 | `CORS_ALLOWED_ORIGINS` | backend | Origins allowed to submit the contact form. |
 | `IP_HASH_SALT` | backend | Salt for hashing client IPs before storage. |

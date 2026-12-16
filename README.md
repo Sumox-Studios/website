@@ -18,8 +18,8 @@ All project and statistics data on the website is loaded live from GitHub throug
 │   ├── migrations/      SQLx migrations (applied automatically at startup)
 │   ├── openapi/         OpenAPI 3.1 specification (+ generator script)
 │   └── tests/           HTTP integration tests against a mock GitHub server
-├── docker-compose.yml        Production stack: frontend, backend, PostgreSQL, Redis
-├── docker-compose.local.yml  Local overrides (ports 3000/8080, localhost URLs)
+├── docker-compose.yml        Production stack: frontend, backend, Redis (PostgreSQL is external)
+├── docker-compose.local.yml  Local overrides (ports 3000/8080, localhost URLs, local PostgreSQL)
 ├── .env.example              All environment variables
 └── docs/
     ├── INSTALLATION.md       Installation and local setup
@@ -80,7 +80,7 @@ The key is printed once; only its SHA-256 hash is stored. Clients send it as `X-
 
 ## Database
 
-PostgreSQL, migrations in `backend/migrations/`:
+PostgreSQL, external to the deployment: the API connects through `DATABASE_URL` (for example a Dokploy-managed PostgreSQL service) and applies the migrations in `backend/migrations/` at startup:
 
 - `contact_submissions`: contact form messages (client IPs are stored only as salted SHA-256 hashes)
 - `api_usage`: aggregated per-minute request counts and latency by route, method and status (no personal data)
